@@ -5,7 +5,22 @@
     python tests/run.py --shots DIR     also saves screenshots
     python tests/run.py --jobs 2        groups running at the same time (8 by default)
 """
-import base64, functools, http.server, json, os, shutil, socket, struct, subprocess, sys, tempfile, threading, time, urllib.request
+import base64
+import contextlib
+import functools
+import http.server
+import json
+import os
+import pathlib
+import shutil
+import socket
+import struct
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -28,11 +43,11 @@ class Browser:
                                          '--no-first-run', '--disable-gpu', '--disable-extensions', 'about:blank'],
                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.id, self.errors = 0, []
-        path = os.path.join(self.profile, 'DevToolsActivePort')
+        path = pathlib.Path(self.profile, 'DevToolsActivePort')
         for _ in range(200):
-            if os.path.exists(path) and open(path).read().strip(): break
+            if path.exists() and path.read_text().strip(): break
             time.sleep(.1)
-        debug = open(path).read().split()[0]
+        debug = path.read_text().split()[0]
         pages = json.load(urllib.request.urlopen(f'http://127.0.0.1:{debug}/json'))
         url = next(p for p in pages if p['type'] == 'page')['webSocketDebuggerUrl']
         host, rest = url[5:].split('/', 1)
@@ -118,8 +133,7 @@ class Browser:
             with open(os.path.join(SHOTS, f'{name}.png'), 'wb') as f: f.write(base64.b64decode(self.send('Page.captureScreenshot')['data']))
 
     def close(self):
-        try: self.send('Browser.close')
-        except Exception: pass
+        with contextlib.suppress(Exception): self.send('Browser.close')
         try: self.process.wait(10)
         except subprocess.TimeoutExpired: self.process.kill(); self.process.wait()
         self.sock.close()
@@ -143,7 +157,7 @@ def drag(b, name, x, y, hold=0):
 def screen(port, name, query):
     b, check = Browser(port, SIZES[name], query), Checks(name)
     try:
-        w, h = SIZES[name]
+        w = SIZES[name][0]
         check('fits the screen, tabs visible', b.js("(()=>{const r=card.shadowRoot.querySelector('nav').getBoundingClientRect();return document.documentElement.scrollHeight<=innerHeight&&r.bottom<=innerHeight&&r.top>innerHeight-70})()"),
               b.js('[document.documentElement.scrollHeight,innerHeight]'))
         check('columns', b.js("getComputedStyle(card.shadowRoot.querySelector('.grid')).gridTemplateColumns.split(' ').length") == {'landscape': 3, 'portrait': 2, 'phone': 1}[name])
@@ -347,7 +361,7 @@ def resize(port, name, query):
         b.shot(f'{name}-3-picked')
         pull(tw + 8, 0)
         check('wider', b.js(f"{find('light.kitchen')}.size.columns") == 12 and box('light.kitchen')[2] > tw * 1.9, box('light.kitchen'))
-        check('saved', b.js(f"store['wallfolio:demo'].sizes['tile|light.kitchen#0'].columns") == 12 and saved('sections') is None, saved('sizes'))
+        check('saved', b.js("store['wallfolio:demo'].sizes['tile|light.kitchen#0'].columns") == 12 and saved('sections') is None, saved('sizes'))
         check('"Original size" is offered', b.js("!card.shadowRoot.querySelector('.bar button').hidden"))
         pull(-w, 0)
         check('not narrower than the card allows', b.js(f"{find('light.kitchen')}.size") is None and abs(box('light.kitchen')[2] - tw) < 1, box('light.kitchen'))
@@ -432,7 +446,6 @@ def add(port, name, size, query):
     def search(t): b.js(f"(()=>{{const i=card.shadowRoot.querySelector('.sheet input');i.value={json.dumps(t)};i.dispatchEvent(new Event('input',{{bubbles:true}}))}})()"); time.sleep(.3)
     def start(what='light.kitchen'): x, y, _, _ = b.center(what); time.sleep(.45); b.press(x, y)
     try:
-        w, h = size
         start(); check('no button unless allowed', not b.js("!!card.shadowRoot.querySelector('[data-a=add]')")); b.js('card._finish(true)'); time.sleep(.2)
         b.js("card.setConfig({...demo,add_cards:true}); card.hass=" + many); time.sleep(.3)
         original = b.js('JSON.stringify(card._current())')

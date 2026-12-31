@@ -2,5 +2,5 @@ src = ["."]
 line-length = 400
 
 [lint]
-# Steps of a scenario read better side by side.
-ignore = ["E701", "E702", "E731"]
+# Steps of a scenario read better side by side. A group that stops must not stop the others.
+ignore = ["BLE001", "E701", "E702", "E731"]

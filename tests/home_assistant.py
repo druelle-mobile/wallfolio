@@ -3,7 +3,17 @@
     tests/home_assistant.sh 2026.12.4       starts that version in Docker, runs this file, removes it
     python tests/home_assistant.py          same tests, on a new Home Assistant already listening on port 8123
 """
-import http.client, json, os, secrets, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
+import http.client
+import json
+import os
+import secrets
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
 import run
 
 URL = os.environ.get('HA_URL', 'http://127.0.0.1:8123')
