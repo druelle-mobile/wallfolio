@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/druelle-mobile/wallfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/druelle-mobile/wallfolio/actions/workflows/ci.yml)
 
+**English** · [Français](#français)
+
 A Home Assistant dashboard card for wall tablets: your cards on full screen pages you swipe, and **anyone at the
 tablet can move, resize and hide the cards with a long press**. No edit mode, no administrator account.
 
@@ -199,3 +201,184 @@ The CI runs both, with the oldest Home Assistant supported and the current one. 
 ## License
 
 [MIT](LICENSE)
+
+## Français
+
+[English](#wallfolio) · **Français**
+
+Une carte de tableau de bord Home Assistant pour tablettes murales : vos cartes sur des pages plein écran à faire
+glisser, et **n'importe qui devant la tablette peut déplacer, redimensionner et masquer les cartes par un appui long**.
+Ni mode édition, ni compte administrateur. L'interface est en anglais et en français.
+
+- **Vos cartes telles quelles.** Chaque page accepte les mêmes `sections` qu'une vue *Sections* normale, avec les cartes
+  de Home Assistant ou les vôtres.
+- **Appui long pour ranger.** Appuyez une seconde sur une carte, puis faites-la glisser, même vers une autre page.
+  *Terminé*, *Annuler* et *Disposition d'origine* sont à l'écran. Chaque carte posée est enregistrée aussitôt.
+- **Toucher pour redimensionner ou masquer.** Dans ce même mode, touchez une carte, puis tirez son coin ou choisissez
+  *Masquer*. Les cartes masquées y restent visibles, en transparence, pour pouvoir les remettre.
+- **Ajouter des cartes depuis l'écran**, si vous l'autorisez : cherchez un appareil et choisissez sa forme (tuile,
+  graphique, thermostat...).
+- **Une disposition par utilisateur.** L'ordre, les tailles, les cartes masquées et ajoutées sont gardés dans Home
+  Assistant, dans les données de l'utilisateur connecté. Un compte non administrateur suffit, et la disposition survit à
+  un changement de tablette ou à un cache vidé. Votre tableau de bord n'est jamais modifié.
+- **Et aussi :** changement de page sur alerte (une sonnette), horloge sombre la nuit, code facultatif avant de ranger.
+- **Les écrans restent d'accord.** Ceux du même utilisateur montrent la même disposition, en direct.
+- **Difficile à casser.** Une carte que la disposition enregistrée ne connaît pas apparaît là où le tableau de bord la
+  place : aucune ne se perd. Un mode rangement oublié se ferme seul au bout de deux minutes.
+- **Légère pour les vieilles tablettes.** Le balayage est le défilement du navigateur. Un seul fichier, aucune
+  dépendance, aucun style récent exigé.
+
+### Est-ce la bonne carte pour vous ?
+
+| Vous voulez | Regardez |
+|---|---|
+| Faire glisser quelques cartes dans un tableau de bord normal, avec points, effets, défilement automatique | [Simple Swipe Card](https://github.com/nutteloost/simple-swipe-card) |
+| Des pages qui tournent en boucle sur un téléphone | [Endless Pager Card](https://github.com/1404423/endless-pager-card) |
+| Une interface murale complète et dessinée, modifiable aussi sur la tablette | [LuxFrame](https://github.com/wallacegsr/luxframe) |
+| Placer et redimensionner les cartes librement, au pixel près | [Drag & Drop Card](https://github.com/Prosono/Drag-And-Drop-Card) |
+| Vos propres cartes sur des pages, que chaque utilisateur range sur place, sans droits d'administrateur | cette carte |
+
+Le changement de page sur alerte, le code et la page de nuit sont inspirés de LuxFrame. Aucun code n'en a été repris.
+
+### Installation
+
+Il faut Home Assistant 2024.11 ou plus récent. Testée avec 2024.11.3 et 2026.12.4, dans un Chrome récent. Le code évite ce
+qui manque à Chrome 101, mais il n'a pas été essayé sur un navigateur aussi ancien, ni sur Safari ou Firefox : les
+retours sont bienvenus.
+
+L'horloge proposée dans l'ajout de cartes demande la version 2025.4. La mise à jour en direct entre écrans demande une
+version qui connaît la commande `frontend/subscribe_user_data` (2025.6 l'a). Sinon, un écran relit la disposition quand
+il revient au premier plan.
+
+**HACS** (appelé *Marketplace* dans les versions récentes de Home Assistant) : ajoutez ce dépôt comme dépôt personnalisé
+de type *Dashboard*, téléchargez *Wallfolio*, puis rechargez le navigateur.
+
+**À la main :** copiez `dist/wallfolio.js` dans `config/www/`, puis ajoutez `/local/wallfolio.js` comme *Module
+JavaScript* dans les ressources des tableaux de bord.
+
+### Utilisation
+
+Créez une vue de type **Panneau (carte unique)** et ajoutez-y la carte. L'éditeur visuel couvre tout : pages,
+sections, cartes et options. En YAML :
+
+```yaml
+type: custom:wallfolio-card
+reset_after: 60
+rearrange: true
+layout_key: entree
+pages:
+  - name: Accueil
+    icon: mdi:home
+    sections:
+      - cards:
+          - type: heading
+            heading: Lumières
+          - type: tile
+            entity: light.salon
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: light.cuisine
+            grid_options:
+              columns: 6
+  - name: Énergie
+    icon: mdi:flash
+    sections:
+      - column_span: 2
+        cards:
+          - type: history-graph
+            entities:
+              - sensor.puissance
+```
+
+| Option | Par défaut | |
+|---|---|---|
+| `pages` | obligatoire | Voir plus bas |
+| `reset_after` | `60` | Secondes sans toucher avant de revenir à la première page. `0` : jamais |
+| `max_columns` | `3` | Nombre maximal de colonnes de sections côte à côte. Il y en a moins si elles faisaient moins de 360 px |
+| `rearrange` | `false` | Appui long pour déplacer, redimensionner et masquer. Activé pour les cartes créées depuis le sélecteur |
+| `add_cards` | `false` | Ajouter aussi des cartes depuis l'écran. `true`, ou une liste de domaines comme `[light, cover, sensor]` |
+| `code` | aucun | 4 à 8 chiffres, entre guillemets, demandés avant de ranger |
+| `alerts` | aucune | Pages à montrer quand quelque chose arrive |
+| `night` | aucune | Horloge sombre la nuit |
+| `layout_key` | `default` | Nom de la disposition, pour chaque utilisateur. Deux cartes doivent avoir deux noms, sinon elles s'écrasent |
+| `rearrange_timeout` | `120` | Secondes sans toucher avant que le mode rangement se ferme, en gardant la disposition |
+
+Chaque page accepte `name`, `icon`, `sections` et un `id` facultatif. Chaque section accepte `cards`, `column_span` et un
+`id` facultatif. Les cartes gardent leurs `grid_options` et `visibility` habituels.
+
+#### Ajouter des cartes depuis l'écran
+
+Avec `add_cards`, le mode rangement reçoit un bouton *Ajouter*. Il liste les entités de l'utilisateur connecté, par nom ou
+par pièce, sans celles qui sont masquées, de configuration ou de diagnostic. La nouvelle carte se place à côté de celle
+que vous avez touchée, ou dans la section la moins remplie de la page. Un texte tapé peut aussi devenir un titre. Une
+carte ajoutée a *Retirer* au lieu de *Masquer*.
+
+**Ce n'est pas activé par défaut, et c'est voulu :** toute personne devant l'écran peut alors ajouter, et utiliser, tout
+appareil accessible à cet utilisateur, serrures et alarmes comprises. Donnez une liste de domaines pour garder la main.
+Seules quelques formes simples sont proposées ; les autres cartes s'ajoutent dans le tableau de bord. *Disposition
+d'origine* retire aussi les cartes ajoutées.
+
+#### Changement de page sur alerte
+
+```yaml
+alerts:
+  - entity: binary_sensor.sonnette   # se déclenche en passant à "on"
+    page: Entrée                     # nom ou id de la page
+  - entity: alarm_control_panel.maison
+    state: [pending, triggered]
+    page: Sécurité
+    duration: 0
+```
+
+La carte passe à cette page, dit pourquoi, et revient après `duration` secondes (30 par défaut ; `0` : quand l'état se
+termine). Si quelqu'un touche l'écran entre-temps, la page reste. Personne n'est interrompu en train d'écrire ou de
+ranger. Pour les entités `event` et `button`, chaque changement compte. Cela ne marche que si cette carte est à l'écran.
+
+#### Horloge de nuit
+
+```yaml
+night:
+  from: "22:30"
+  to: "07:00"
+  after: 60          # secondes sans toucher
+```
+
+Une horloge sombre sur fond noir couvre tout l'écran, et bouge un peu chaque minute. Un toucher la ferme et ne fait rien
+d'autre ; une alerte la ferme aussi. Au lieu des heures, `entity: input_boolean.nuit` l'affiche tant que cette entité est
+active. La luminosité de la tablette ne change pas.
+
+#### Code avant de ranger
+
+`code: "1234"` demande un code après l'appui long. Il évite les accidents : il est lisible dans le tableau de bord, et il
+ne protège pas les appareils présents sur les pages.
+
+#### En faire l'accueil d'une tablette
+
+Donnez à la tablette son propre utilisateur Home Assistant, sans droits d'administrateur, et choisissez le tableau de
+bord de cette carte comme tableau par défaut de cet utilisateur. Pour masquer l'en-tête et la barre latérale, voyez
+[Kiosk Mode](https://github.com/NemesisRE/kiosk-mode).
+
+### Bon à savoir
+
+- **La disposition l'emporte sur le tableau de bord.** Une fois que quelqu'un a déplacé des cartes, changer leur ordre
+  dans le tableau de bord n'a plus d'effet pour lui jusqu'à *Disposition d'origine*. Ajouter ou retirer des cartes marche
+  comme d'habitude.
+- **Déplacer des pages en YAML.** Les dispositions enregistrées désignent les pages et sections par leur position.
+  Donnez-leur un `id` avant de les réordonner. L'éditeur visuel le fait pour vous.
+- **Changer l'entité ou le titre d'une carte** en fait une nouvelle carte : elle reprend sa place et sa taille du tableau
+  de bord, et réapparaît si elle était masquée.
+- **Les actions d'appui maintenu** marchent encore si vous relâchez avant une seconde. Curseurs, champs de texte et cartes
+  géographiques gardent l'appui long pour eux : appuyez ailleurs sur la carte.
+- **Toute personne qui touche l'écran peut déplacer les cartes.** Mettez `rearrange: false` pour un écran dans un lieu
+  public. Déplacer des cartes ne donne accès à rien : ce n'est une sécurité ni dans un sens, ni dans l'autre.
+- `visibility`, `background` et `theme` d'une *section* ne sont pas pris en charge. Utilisez `visibility` sur les cartes.
+- Toutes les pages sont chargées en même temps. Sur une tablette faible, évitez beaucoup de caméras en direct.
+- Ranger demande un doigt ou une souris ; il n'y a pas encore d'équivalent au clavier.
+- **Les tailles** vont par quarts de section et par lignes entières, dans les limites que chaque carte annonce. La plupart
+  des cartes de Home Assistant s'adaptent à une hauteur réduite (graphiques, thermostat, média). Une carte qui ne sait pas
+  le faire est coupée. Les tailles sont communes à tous les écrans de la même disposition, téléphone compris.
+- **Masquer n'est pas bloquer.** Une carte masquée reste chargée, et n'importe qui peut la remettre.
+
+Le développement et la [feuille de route](ROADMAP.md) sont décrits en anglais. Les signalements de bug en français sont
+bienvenus.
