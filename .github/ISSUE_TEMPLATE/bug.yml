@@ -1,0 +1,29 @@
+name: Bug report
+description: Something does not work as described
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: Wallfolio 0.1.0, Home Assistant 2026.12.4
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: Android tablet, Home Assistant app, WebView 120
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Configuration of the card
+      description: Remove your code, names and anything private.
+      render: yaml

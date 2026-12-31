@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wallfolio - test page</title>
+<style>
+  :root { --primary-color: #03a9f4; --text-primary-color: #fff; --primary-text-color: #212121; --secondary-text-color: #727272;
+    --divider-color: #ddd; --card-background-color: #fff; --header-height: 56px; }
+  body { margin: 0; background: #f3f4f6; color: var(--primary-text-color); font-family: Roboto, sans-serif; }
+  header { height: 56px; box-sizing: border-box; padding: 16px; background: var(--primary-color); color: #fff; font-size: 20px; }
+  #editor { max-width: 560px; margin: 16px; padding: 16px; background: #fff; }
+  #editor:empty { display: none; }
+</style>
+<!--
+  Opens without Home Assistant, from any local web server:  python -m http.server   then /tests/
+  ?lang=fr            language
+  ?old                Home Assistant without layout subscriptions
+  ?editor             visual editor below the card
+  Every Home Assistant element used by the card is replaced by the small stand-ins below.
+-->
+<script>
+const params = new URLSearchParams(location.search);
+window.opened = []; // taps and holds that reached a card
+window.calls = [];
+
+/* Same rules as the action handler of Home Assistant: 500 ms = hold, "touchcancel" forgets the press. */
+const actions = (el, name) => {
+  let timer, held, cancelled;
+  const cancel = () => { cancelled = true; clearTimeout(timer); };
+  for (const t of ['touchcancel', 'pointercancel', 'mouseout', 'mouseup', 'wheel', 'scroll']) document.addEventListener(t, cancel, { passive: true });
+  const start = () => { cancelled = false; held = false; clearTimeout(timer); timer = setTimeout(() => { held = true; }, 500); };
+  const end = (ev) => {
+    // Older versions answer to "touchcancel" too, unless the page has seen one before.
+    if ((ev.type === 'touchcancel' && (cancelled || !params.has('old'))) || (ev.type === 'touchend' && cancelled)) return;
+    if (ev.cancelable) ev.preventDefault();
+    clearTimeout(timer);
+    window.opened.push(`${held ? 'hold' : 'tap'}:${name}`);
+  };
+  el.addEventListener('touchstart', start, { passive: true });
+  el.addEventListener('touchend', end);
+  el.addEventListener('touchcancel', end);
+  el.addEventListener('mousedown', start, { passive: true });
+  el.addEventListener('click', end);
+};
+
+/* In a <style> next to each card: page styles do not reach inside the shadow root. */
+const FAKE = `
+  .fake { box-sizing: border-box; height: 100%; min-height: 56px; padding: 10px 14px; background: var(--card-background-color);
+    border: 1px solid var(--divider-color); border-radius: var(--ha-card-border-radius, 12px); }
+  .fake b { display: block; font-weight: 500; } .fake small { color: var(--secondary-text-color); }
+  .fake.heading { background: none; border: 0; font-size: 18px; padding: 14px 4px 0; min-height: 40px; }
+`;
+customElements.define('hui-card', class extends HTMLElement {
+  set hass(hass) { this._hass = hass; this.show(); }
+  get hass() { return this._hass; }
+  getGridOptions() { return { ...this.getElementGridOptions(), ...this.config.grid_options }; }
+  getElementGridOptions() { return this.config.type === 'tile' ? { columns: 6, rows: 1, min_columns: 6, min_rows: 1 } : { columns: 12 }; }
+  load() {
+    const c = this.config;
+    const d = document.createElement('div');
+    d.className = `fake ${c.type}`;
+    const name = c.heading || c.name || c.entity || c.title || c.type;
+    d.innerHTML = c.type === 'heading' ? '' : '<small></small>';
+    const b = document.createElement('b'); b.textContent = name; d.prepend(b);
+    if (d.querySelector('small')) d.querySelector('small').textContent = c.type;
+    if (c.type === 'slider') d.insertAdjacentHTML('beforeend', '<input type="range" style="width:100%">');
+    if (c.type === 'field') d.insertAdjacentHTML('beforeend', '<input type="text">');
+    if (c.height) d.style.height = `${c.height}px`;
+    const style = document.createElement('style'); style.textContent = FAKE; d.append(style);
+    this.replaceChildren(d);
+    if (!['heading', 'slider', 'field'].includes(c.type)) actions(d, name);
+    this.show();
+    this.dispatchEvent(new Event('card-updated', { bubbles: true, composed: true }));
+  }
+  show() {
+    const rule = this.config?.show_when;
+    if (!rule) return;
+    const visible = this._hass?.states[rule]?.state === 'on';
+    if (this.hidden === !visible) return;
+    this.style.display = visible ? '' : 'none';
+    this.hidden = !visible;
+    this.dispatchEvent(new CustomEvent('card-visibility-changed', { detail: { value: visible }, bubbles: true, composed: true }));
+  }
+});
+
+customElements.define('ha-icon', class extends HTMLElement {
+  connectedCallback() { this.textContent = { home: '⌂', pencil: '✎', plus: '+', delete: '✕', close: '×', 'arrow-up': '↑', 'arrow-down': '↓', 'arrow-left': '←', 'arrow-right': '→' }[(this.getAttribute('icon') || '').slice(4)] || '●'; }
+});
+
+/* Stand-ins for the editor. */
+customElements.define('ha-form', class extends HTMLElement {
+  connectedCallback() {
+    this.innerHTML = '';
+    for (const s of this.schema) {
+      const l = document.createElement('label');
+      l.style.display = 'block';
+      const i = document.createElement('input');
+      i.dataset.name = s.name;
+      if (s.selector.boolean) { i.type = 'checkbox'; i.checked = this.data[s.name]; } else i.value = this.data[s.name] ?? '';
+      i.addEventListener('change', () => {
+        const v = s.selector.boolean ? i.checked : s.selector.number ? (i.value === '' ? undefined : Number(i.value)) : i.value;
+        this.dispatchEvent(new CustomEvent('value-changed', { detail: { value: { ...this.data, [s.name]: v } }, bubbles: true, composed: true }));
+      });
+      l.append(`${this.computeLabel(s)} `, i);
+      this.append(l);
+    }
+  }
+});
+const defineEditors = () => {
+  customElements.define('hui-card-picker', class extends HTMLElement {
+    connectedCallback() {
+      this.innerHTML = '<button type="button">tile</button>';
+      this.firstChild.onclick = () => this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: { type: 'tile', entity: 'light.new' } }, bubbles: true, composed: true }));
+    }
+  });
+  customElements.define('hui-card-element-editor', class extends HTMLElement {
+    connectedCallback() {
+      this.innerHTML = '<textarea rows="3" cols="50"></textarea>';
+      this.firstChild.value = JSON.stringify(this.value);
+      const send = (config) => this.dispatchEvent(new CustomEvent('config-changed', { detail: { config }, bubbles: true, composed: true }));
+      this.firstChild.onchange = () => send(JSON.parse(this.firstChild.value));
+      send(this.value); // the real one also sends its config as soon as it is set
+    }
+  });
+};
+window.loadCardHelpers = async () => ({ createCardElement: async () => {
+  if (!customElements.get('hui-vertical-stack-card')) {
+    customElements.define('hui-vertical-stack-card', class extends HTMLElement {
+      static async getConfigElement() { if (!customElements.get('hui-card-picker')) defineEditors(); }
+    });
+  }
+  return document.createElement('hui-vertical-stack-card');
+} });
+
+/* Home Assistant, reduced to what the card uses. One store = one user. */
+window.store = {};
+window.serverDelay = 5;
+window.serverDown = false;
+window.listeners = [];
+const wait = () => new Promise((r) => setTimeout(r, window.serverDelay));
+window.newHass = () => ({
+  language: params.get('lang') || 'en',
+  config: { version: params.has('old') ? '2024.11.0' : '2026.12.0' },
+  states: { 'light.living_room': { state: 'on', attributes: { friendly_name: 'Living room' } }, 'binary_sensor.guest': { state: 'off', attributes: {} } },
+  callWS: async (m) => {
+    window.calls.push(m);
+    const answer = m.type === 'frontend/get_user_data' ? { value: window.store[m.key] ?? null } : undefined;
+    await wait();
+    if (window.serverDown) throw new Error('offline');
+    if (m.type === 'frontend/set_user_data') {
+      window.store[m.key] = JSON.parse(JSON.stringify(m.value));
+      window.listeners.filter((l) => l.key === m.key).forEach((l) => l.cb({ value: window.store[m.key] }));
+    }
+    return answer;
+  },
+  connection: { subscribeMessage: async (cb, m) => {
+    window.calls.push(m);
+    await wait();
+    if (params.has('old')) throw { code: 'unknown_command' };
+    const l = { key: m.key, cb };
+    window.listeners.push(l);
+    cb({ value: window.store[m.key] ?? null });
+    return () => window.listeners.splice(window.listeners.indexOf(l), 1);
+  } },
+});
+
+const tile = (name) => ({ type: 'tile', entity: `light.${name}` });
+window.demo = {
+  type: 'custom:wallfolio-card', reset_after: 0, max_columns: 3, rearrange: true, layout_key: 'demo',
+  pages: [
+    { name: 'Home', icon: 'mdi:home', sections: [
+      { cards: [{ type: 'heading', heading: 'Lights' }, tile('living_room'), tile('kitchen'), tile('bedroom'), tile('hall')] },
+      { cards: [{ type: 'heading', heading: 'Climate' }, { type: 'thermostat', name: 'Thermostat', height: 220 }, { type: 'slider', name: 'Blinds' }] },
+      { cards: [{ type: 'heading', heading: 'Today' }, { type: 'calendar', name: 'Calendar', height: 180 }, { type: 'field', name: 'Note' }] },
+    ] },
+    { name: 'Rooms', icon: 'mdi:sofa', sections: [
+      { cards: [{ type: 'heading', heading: 'Upstairs' }, tile('office'), tile('bathroom')] },
+      { cards: [{ type: 'tile', entity: 'light.guest', show_when: 'binary_sensor.guest' }] },
+      { cards: [{ type: 'heading', heading: 'Downstairs' }, tile('garage'), tile('cellar')] },
+    ] },
+    { name: 'Energy', icon: 'mdi:flash', sections: [{ column_span: 3, cards: [{ type: 'graph', name: 'Consumption', height: 260, grid_options: { columns: 'full' } }] }] },
+  ],
+};
+window.addCard = (config = window.demo, parent = document.getElementById('view')) => {
+  const el = document.createElement('wallfolio-card');
+  el.setConfig(config);
+  el.hass = window.newHass();
+  el.layout = 'panel';
+  parent.append(el);
+  return el;
+};
+</script>
+<script type="module" src="../dist/wallfolio.js"></script>
+</head>
+<body>
+<header>Test page</header>
+<div id="view"></div>
+<div id="editor"></div>
+<script type="module">
+  window.card = window.addCard();
+  if (params.has('editor')) {
+    const editor = await customElements.get('wallfolio-card').getConfigElement();
+    editor.setConfig(window.demo);
+    editor.hass = window.newHass();
+    editor.addEventListener('config-changed', (e) => {
+      window.edited = e.detail.config;
+      window.card.setConfig(e.detail.config);
+      editor.setConfig(JSON.parse(JSON.stringify(e.detail.config)));
+    });
+    document.getElementById('editor').append(editor);
+    window.editor = editor;
+  }
+  window.ready = true;
+</script>
+</body>
+</html>

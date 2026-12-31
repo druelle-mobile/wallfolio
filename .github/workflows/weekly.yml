@@ -1,0 +1,39 @@
+name: Weekly update
+
+on:
+  schedule:
+    - cron: "57 5 * * 1" # Mondays, 05:57 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: weekly-update
+
+jobs:
+  update:
+    name: Look for a new Home Assistant
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write # start the CI on the update branch
+      contents: write # push the update branch
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: .github/weekly/update.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.ref_name }}
+
+  beta:
+    # Red here means that the next Home Assistant may break the card.
+    name: Try the beta of Home Assistant
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Between two betas, this tag is the stable version.
+      - run: tests/home_assistant.sh beta

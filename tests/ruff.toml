@@ -1,0 +1,6 @@
+src = ["."]
+line-length = 400
+
+[lint]
+# Steps of a scenario read better side by side.
+ignore = ["E701", "E702", "E731"]

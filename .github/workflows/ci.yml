@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Card and texts
+        run: python3 tests/check_files.py
+      - name: Python
+        run: pipx run --spec "$(cat tests/requirements-lint.txt)" ruff check tests
+      - name: Scripts
+        run: shellcheck tests/*.sh .github/weekly/*.sh
+      - name: Weekly update (dry run)
+        run: tests/weekly.sh
+
+  browser:
+    name: Browser
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test the card with stand-in cards
+        run: python3 tests/run.py --jobs 2
+      - name: Test the real two minutes before the mode closes
+        run: python3 tests/run.py idle-real
+
+  home-assistant:
+    name: Home Assistant (${{ matrix.version }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [oldest, current]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The oldest version is the one of hacs.json. The current one is updated by weekly.yml.
+      - name: Test the card in Home Assistant
+        run: |
+          if [ "$VERSION" = oldest ]; then
+            version=$(jq -r .homeassistant hacs.json)
+          else
+            version=$(cat tests/home-assistant-version)
+          fi
+          tests/home_assistant.sh "$version"
+        env:
+          VERSION: ${{ matrix.version }}
+
+  hacs:
+    # HACS only knows public repositories.
+    name: HACS
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa # main
+        with:
+          category: plugin
