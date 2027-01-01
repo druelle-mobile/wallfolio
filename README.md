@@ -25,7 +25,8 @@ tablet can move, resize and hide the cards with a long press**. No edit mode, no
   rearrange mode left on closes itself after two minutes.
 - **Light on old tablets.** Swiping is the browser's own scrolling. One file, no dependency, no recent CSS required.
 
-The interface is in English and French.
+The interface is in English, French, German and Spanish. German and Spanish have not been read by a native speaker yet:
+corrections are welcome.
 
 ![Arranging mode: a card picked, with its corner to resize it and a Hide button](docs/arrange.png)
 
@@ -209,7 +210,8 @@ The CI runs both, with the oldest Home Assistant supported and the current one. 
 
 Une carte de tableau de bord Home Assistant pour tablettes murales : vos cartes sur des pages plein écran à faire
 glisser, et **n'importe qui devant la tablette peut déplacer, redimensionner et masquer les cartes par un appui long**.
-Ni mode édition, ni compte administrateur. L'interface est en anglais et en français.
+Ni mode édition, ni compte administrateur. L'interface est en français, anglais,
+allemand et espagnol.
 
 - **Vos cartes telles quelles.** Chaque page accepte les mêmes `sections` qu'une vue *Sections* normale, avec les cartes
   de Home Assistant ou les vôtres.

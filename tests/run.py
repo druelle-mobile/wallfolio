@@ -561,6 +561,25 @@ def code(port, name, size, query):
     return check.rows
 
 
+def language(port, code):
+    """The words of every language must fit a small phone."""
+    b, check = Browser(port, (360, 740), f'lang={code}'), Checks(f'language {code}')
+    try:
+        b.js("card.setConfig({...demo,add_cards:true})"); time.sleep(.2); x, y, _, _ = b.center('light.kitchen'); b.press(x, y)
+        inside = lambda q: b.js(f"[...card.shadowRoot.querySelectorAll('{q}')].filter(e=>e.offsetWidth).map(e=>[e.textContent,e.getBoundingClientRect()]).filter(([t,r])=>r.left<0||r.right>innerWidth).map(([t])=>t)")
+        check('translated', b.js("card.shadowRoot.querySelector('[data-a=done]').textContent") not in ('Done', '')); b.shot(f'language-{code}')
+        check('buttons fit', inside('.tools button') == [], inside('.tools button'))
+        check('and do not overlap', b.js("(()=>{const t=[...card.shadowRoot.querySelectorAll('.tools button')].map(e=>e.getBoundingClientRect()).sort((a,b)=>a.left-b.left);return t.every((r,i)=>!i||r.left>=t[i-1].right-1)})()"))
+        b.js("card._cards.find(c=>c.config.name==='Thermostat').size={rows:2};card._pick(card._cards.find(c=>c.config.name==='Thermostat'))"); time.sleep(.2)
+        check('size and hide buttons fit', inside('.bar, .bar button') == [], inside('.bar button')); b.js('card._pick(null)')
+        b.button('[data-a=add]'); time.sleep(.3); check('list of cards fits', inside('.sheet, .sheet *') == [], inside('.sheet *'))
+        b.js("card._finish(false);card.setConfig({...demo,code:'2580'});card._askCode()"); time.sleep(.2)
+        check('keypad fits, words included', b.js("[...card.shadowRoot.querySelectorAll('.pad button')].every(e=>e.scrollWidth<=e.clientWidth+1)")); b.js('card._closeSheet()')
+        check('no script error', not b.errors, b.errors)
+    finally: b.close()
+    return check.rows
+
+
 def night(port, name, size, query):
     b, check = Browser(port, size, query), Checks(f'night clock, {name}')
     dark = lambda: b.js('!!card._dark')
@@ -651,6 +670,7 @@ def main():
               'idle': lambda: idle(p), 'sync': lambda: sync(p, ''), 'sync-old': lambda: sync(p, 'old'), 'details': lambda: details(p), 'editor': lambda: editor(p, ''),
               'resize-landscape': lambda: resize(p, 'landscape', ''), 'resize-portrait': lambda: resize(p, 'portrait', 'lang=fr'), 'resize-phone': lambda: resize(p, 'phone', 'lang=fr'),
               'alerts': lambda: alerts(p), 'code-landscape': lambda: code(p, 'landscape', (1280, 800), ''), 'code-phone': lambda: code(p, 'phone', (360, 740), 'lang=fr'), 'code-low': lambda: code(p, 'phone on its side', (740, 360), 'lang=fr'),
+              **{f'language-{c}': functools.partial(language, p, c) for c in ('fr', 'de', 'es')},
               'night-landscape': lambda: night(p, 'landscape', (1280, 800), 'lang=fr'), 'night-phone': lambda: night(p, 'phone', (360, 740), ''),
               'add-landscape': lambda: add(p, 'landscape', (1280, 800), ''), 'add-portrait': lambda: add(p, 'portrait', (800, 1280), 'lang=fr'), 'add-phone': lambda: add(p, 'phone', (360, 740), 'lang=fr')}
     if args == ['idle-real']: groups = {'idle-real': lambda: idle_real(p)}
