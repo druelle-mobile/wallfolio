@@ -51,8 +51,11 @@ Die Uhr unter den hinzufügbaren Karten braucht 2025.4. Die Live-Aktualisierung 
 mit dem Befehl `frontend/subscribe_user_data` (2025.6 hat ihn). Sonst liest ein Bildschirm das Layout neu, wenn er
 wieder in den Vordergrund kommt.
 
-**HACS** (in neueren Versionen von Home Assistant *Marketplace* genannt): Füge dieses Repository als benutzerdefiniertes
-Repository vom Typ *Dashboard* hinzu, lade *Wallfolio* herunter und lade den Browser neu.
+[![Wallfolio in HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=druelle-mobile&repository=wallfolio&category=plugin)
+
+**HACS** (in neueren Versionen von Home Assistant *Marketplace* genannt): Nutze die Schaltfläche oben oder füge dieses
+Repository als benutzerdefiniertes Repository vom Typ *Dashboard* hinzu. Lade *Wallfolio* herunter und lade den Browser
+neu.
 
 **Von Hand:** Kopiere `dist/wallfolio.js` nach `config/www/` und füge `/local/wallfolio.js` als *JavaScript-Modul* in den
 Ressourcen der Dashboards hinzu.

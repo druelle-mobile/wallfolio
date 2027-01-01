@@ -52,8 +52,10 @@ El reloj entre las tarjetas que se pueden añadir necesita 2025.4. La actualizac
 versión con el comando `frontend/subscribe_user_data` (2025.6 lo tiene). Si no, una pantalla vuelve a leer el diseño cuando
 regresa al primer plano.
 
-**HACS** (llamado *Marketplace* en versiones recientes de Home Assistant): añade este repositorio como repositorio
-personalizado de tipo *Dashboard*, descarga *Wallfolio* y recarga el navegador.
+[![Abrir Wallfolio en HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=druelle-mobile&repository=wallfolio&category=plugin)
+
+**HACS** (llamado *Marketplace* en versiones recientes de Home Assistant): usa el botón de arriba o añade este repositorio
+como repositorio personalizado de tipo *Dashboard*. Descarga *Wallfolio* y recarga el navegador.
 
 **A mano:** copia `dist/wallfolio.js` en `config/www/` y añade `/local/wallfolio.js` como *Módulo JavaScript* en los
 recursos de los paneles de control.
