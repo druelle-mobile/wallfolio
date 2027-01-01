@@ -108,7 +108,8 @@ pages:
 | `layout_key` | `default` | Name under which the layout is kept, for each user. Give two cards two names, or they overwrite each other |
 | `rearrange_timeout` | `120` | Seconds without touching before the rearrange mode closes, keeping the layout |
 
-Each page takes `name`, `icon`, `sections` and an optional `id`. Each section takes `cards`, `column_span` and an
+Each page takes `name`, `icon`, `sections`, and optionally `id` and `max_columns` (its own maximum, instead of the one of
+the card). Each section takes `cards`, `column_span` and an
 optional `id`. Cards take their usual `grid_options` and `visibility`.
 
 ### Adding cards from the screen
@@ -304,7 +305,8 @@ pages:
 | `layout_key` | `default` | Nom de la disposition, pour chaque utilisateur. Deux cartes doivent avoir deux noms, sinon elles s'écrasent |
 | `rearrange_timeout` | `120` | Secondes sans toucher avant que le mode rangement se ferme, en gardant la disposition |
 
-Chaque page accepte `name`, `icon`, `sections` et un `id` facultatif. Chaque section accepte `cards`, `column_span` et un
+Chaque page accepte `name`, `icon`, `sections`, et si besoin `id` et `max_columns` (son propre maximum, au lieu de celui
+de la carte). Chaque section accepte `cards`, `column_span` et un
 `id` facultatif. Les cartes gardent leurs `grid_options` et `visibility` habituels.
 
 #### Ajouter des cartes depuis l'écran

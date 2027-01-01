@@ -35,6 +35,7 @@ const TEXTS = {
     e_alerts: 'Page change on alert', e_add_alert: 'Add alert', e_entity: 'Entity', e_state: 'State that triggers it (empty: on)', e_page: 'Page to show',
     e_duration: 'Go back after (seconds, 0 = when it ends)',
     e_add: 'Also add cards from the screen', e_add_help: 'Anyone at the screen can then add, and use, any device this user can see. Leave it off if that includes a lock or an alarm.',
+    e_page_columns: 'Maximum number of columns on this page (empty: as the card)',
     e_name: 'Page name', e_icon: 'Icon', e_span: 'Section width (columns)',
     e_pages: 'Pages', e_section: 'Section {n}', e_add_page: 'Add page', e_add_section: 'Add section', e_add_card: 'Add card',
     e_before: 'Move before', e_next: 'Move after', e_delete: 'Delete', e_edit: 'Edit', e_close: 'Close',
@@ -65,6 +66,7 @@ const TEXTS = {
     e_alerts: 'Changement de page sur alerte', e_add_alert: 'Ajouter une alerte', e_entity: 'Entité', e_state: 'État qui la déclenche (vide : on)', e_page: 'Page à afficher',
     e_duration: 'Revenir après (secondes, 0 = quand elle se termine)',
     e_add: 'Ajouter aussi des cartes depuis l’écran', e_add_help: 'Toute personne devant l’écran peut alors ajouter, et utiliser, tout appareil visible par cet utilisateur. À éviter s’il y a une serrure ou une alarme.',
+    e_page_columns: 'Nombre maximal de colonnes sur cette page (vide : comme la carte)',
     e_name: 'Nom de la page', e_icon: 'Icône', e_span: 'Largeur de la section (colonnes)',
     e_pages: 'Pages', e_section: 'Section {n}', e_add_page: 'Ajouter une page', e_add_section: 'Ajouter une section', e_add_card: 'Ajouter une carte',
     e_before: 'Déplacer avant', e_next: 'Déplacer après', e_delete: 'Supprimer', e_edit: 'Modifier', e_close: 'Fermer',
@@ -512,10 +514,12 @@ class WallfolioCard extends HTMLElement {
     if (!this._track) return;
     const width = this.clientWidth || window.innerWidth;
     this._width = this.clientWidth;
-    const n = Math.max(1, Math.min(Number(this._config.max_columns) || 3, Math.floor(width / COLUMN_WIDTH)));
+    // A page may have its own maximum.
+    const columns = this._config.pages.map((page) => Math.max(1, Math.min(Number(page.max_columns) || Number(this._config.max_columns) || 3, Math.floor(width / COLUMN_WIDTH))));
     this._frame.classList.toggle('narrow', width <= 700);
     for (const p of this._track.children) p.dir = getComputedStyle(this).direction;
     for (const s of this._sections) {
+      const n = columns[s.page];
       s.n = Math.max(1, Math.min(s.span, n));
       s.grid.style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`;
       s.el.style.gridColumn = `span ${s.n}`;
@@ -1809,9 +1813,10 @@ class WallfolioCardEditor extends HTMLElement {
     box.append(this._form([
       { name: 'name', selector: { text: {} } },
       { name: 'icon', selector: { icon: {} } },
-    ], { name: page.name || '', icon: page.icon || '' }, { name: 'e_name', icon: 'e_icon' }, (value) => {
+      { name: 'max_columns', selector: { number: { min: 1, max: 6, mode: 'box' } } },
+    ], { name: page.name || '', icon: page.icon || '', max_columns: page.max_columns }, { name: 'e_name', icon: 'e_icon', max_columns: 'e_page_columns' }, (value) => {
       const next = { ...this._pages()[i], ...value };
-      for (const k of ['name', 'icon']) if (!next[k]) delete next[k];
+      for (const k of ['name', 'icon', 'max_columns']) if (!next[k]) delete next[k];
       this._changePage(next);
       this.shadowRoot.querySelectorAll('.tabs button')[i].lastChild.textContent = next.name || this._t('page', i + 1);
     }));
