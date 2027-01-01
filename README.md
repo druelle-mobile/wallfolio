@@ -51,8 +51,10 @@ The clock among the cards to add needs 2025.4. Live updates between screens need
 `frontend/subscribe_user_data` command (2025.6 has it); without it, a screen reads the layout again when it comes back to
 the foreground.
 
-**HACS** (called *Marketplace* in recent Home Assistant versions): add this repository as a custom repository of type
-*Dashboard*, download *Wallfolio*, then reload the browser.
+[![Open Wallfolio in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=druelle-mobile&repository=wallfolio&category=plugin)
+
+**HACS** (called *Marketplace* in recent Home Assistant versions): use the button above, or add this repository as a
+custom repository of type *Dashboard*. Download *Wallfolio*, then reload the browser.
 
 **By hand:** copy `dist/wallfolio.js` to `config/www/`, then add `/local/wallfolio.js` as a *JavaScript
 module* in *Settings > Dashboards > Resources*.
@@ -253,8 +255,10 @@ L'horloge proposée dans l'ajout de cartes demande la version 2025.4. La mise à
 version qui connaît la commande `frontend/subscribe_user_data` (2025.6 l'a). Sinon, un écran relit la disposition quand
 il revient au premier plan.
 
-**HACS** (appelé *Marketplace* dans les versions récentes de Home Assistant) : ajoutez ce dépôt comme dépôt personnalisé
-de type *Dashboard*, téléchargez *Wallfolio*, puis rechargez le navigateur.
+[![Ouvrir Wallfolio dans HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=druelle-mobile&repository=wallfolio&category=plugin)
+
+**HACS** (appelé *Marketplace* dans les versions récentes de Home Assistant) : utilisez le bouton ci-dessus, ou ajoutez ce
+dépôt comme dépôt personnalisé de type *Tableau de bord*. Téléchargez *Wallfolio*, puis rechargez le navigateur.
 
 **À la main :** copiez `dist/wallfolio.js` dans `config/www/`, puis ajoutez `/local/wallfolio.js` comme *Module
 JavaScript* dans les ressources des tableaux de bord.
