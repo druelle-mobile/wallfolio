@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/druelle-mobile/wallfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/druelle-mobile/wallfolio/actions/workflows/ci.yml)
 
-**English** · [Français](#français)
+**English** · [Français](#français) · [Deutsch](README.de.md) · [Español](README.es.md)
 
 A Home Assistant dashboard card for wall tablets: your cards on full screen pages you swipe, and **anyone at the
 tablet can move, resize and hide the cards with a long press**. No edit mode, no administrator account.
@@ -206,7 +206,7 @@ The CI runs both, with the oldest Home Assistant supported and the current one. 
 
 ## Français
 
-[English](#wallfolio) · **Français**
+[English](#wallfolio) · **Français** · [Deutsch](README.de.md) · [Español](README.es.md)
 
 Une carte de tableau de bord Home Assistant pour tablettes murales : vos cartes sur des pages plein écran à faire
 glisser, et **n'importe qui devant la tablette peut déplacer, redimensionner et masquer les cartes par un appui long**.
